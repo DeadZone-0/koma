@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>koma</title>
+    <link rel="stylesheet" href="/src/layout.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>koma</h1>
+
+      <section id="drop-zone">
+        <fieldset>
+          <legend>Video</legend>
+          <label for="file-input">Open video file</label>
+          <input id="file-input" type="file" accept="video/*" />
+          <p>Drop an .mp4, .webm, or .mov file here.</p>
+          <dl>
+            <dt>File</dt>
+            <dd><output id="meta-name">-</output></dd>
+            <dt>Resolution</dt>
+            <dd><output id="meta-resolution">-</output></dd>
+            <dt>Duration</dt>
+            <dd><output id="meta-duration">00:00:00.000</output></dd>
+          </dl>
+          <output id="status" role="status"></output>
+        </fieldset>
+      </section>
+
+      <section>
+        <video id="video" preload="metadata" playsinline></video>
+      </section>
+
+      <section>
+        <div class="row">
+          <label for="scrubber">Seek</label>
+          <input id="scrubber" class="scrubber" type="range" min="0" max="0" step="any" value="0" disabled />
+        </div>
+        <div class="row">
+          <output id="frame-readout">Frame 0</output>
+          <output id="time-readout">00:00.000</output>
+        </div>
+      </section>
+
+      <div class="row">
+        <fieldset>
+          <legend>Controls</legend>
+          <div class="row">
+            <button id="btn-back-10" type="button" disabled>-10</button>
+            <button id="btn-back-1" type="button" disabled>-1</button>
+            <button id="btn-play" type="button" disabled>Play</button>
+            <button id="btn-fwd-1" type="button" disabled>+1</button>
+            <button id="btn-fwd-10" type="button" disabled>+10</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>FPS</legend>
+          <div class="row">
+            <label for="fps-preset">Preset</label>
+            <select id="fps-preset">
+              <option value="23.976" selected>23.976 (anime/film)</option>
+              <option value="24">24</option>
+              <option value="25">25</option>
+              <option value="29.97">29.97</option>
+              <option value="30">30</option>
+              <option value="60">60</option>
+              <option value="custom">Custom</option>
+            </select>
+            <label for="fps-custom">Custom</label>
+            <input id="fps-custom" type="number" min="1" max="240" step="any" value="23.976" />
+          </div>
+        </fieldset>
+      </div>
+
+      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames</p>
+    </main>
+  </body>
+</html>
