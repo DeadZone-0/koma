@@ -73,9 +73,28 @@
             <input id="fps-custom" type="number" min="1" max="240" step="any" value="23.976" />
           </div>
         </fieldset>
+
+        <fieldset>          <legend>apture</legend>legend>
+          <div class="row">            <button id="btn-capture" type="button" disabled>Capture Frame</button>button>
+            <button id="btn-instant-download" type="button" disabled>Instant Download PNG</button>button>
+          </div>div>
+        </fieldset>fieldset>
+</button></div>
+</legend>C</fieldset>
       </div>
 
-      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames</p>
-    </main>
+      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames | C: capture frame | S: instant download</p>p>
+
+      <section>
+        <fieldset>
+          <legend>Captured Frames (<output id="tray-count"></output>output>/12)</legend>legend>
+          <div class="row">
+            <button id="btn-clear-tray" type="button" disabled>Clear All</button>button>
+            <output id="palette-source">Palette frame: None</output>output>
+          </div>div>
+          <ul id="frame-tray" class="tray"></ul>ul>
+        </fieldset>fieldset>
+      </section>section>
+</ul></output></button></div></output>0</legend></fieldset></section></p>    </main>
   </body>
 </html>

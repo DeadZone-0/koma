@@ -16,3 +16,14 @@ export interface PlayerCallbacks {
   onState?: (state: PlaybackState) => void;
   onError?: (message: string) => void;
 }
+
+export interface CapturedFrame {
+  id: string;
+  blob: Blob;
+  url: string;
+  timestamp: number;
+  frameNumber: number;
+  width: number;
+  height: number;
+  note: string;
+}
