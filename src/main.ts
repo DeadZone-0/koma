@@ -7,6 +7,9 @@ import {
   downloadBlob,
   triggerDownload,
 } from './capture';
+import { createSwatch, extractPalette } from './palette';
+import { CanvasEyedropper } from './eyedropper';
+import type { CapturedFrame, PaletteSwatch } from './types';
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -37,6 +40,13 @@ const btnClearTray = byId<HTMLButtonElement>('btn-clear-tray');
 const trayCount = byId<HTMLOutputElement>('tray-count');
 const paletteSource = byId<HTMLOutputElement>('palette-source');
 const frameTray = byId<HTMLUListElement>('frame-tray');
+const swatchCountInput = byId<HTMLInputElement>('swatch-count');
+const ignoreLetterbox = byId<HTMLInputElement>('ignore-letterbox');
+const btnReextract = byId<HTMLButtonElement>('btn-reextract');
+const paletteStatus = byId<HTMLOutputElement>('palette-status');
+const paletteList = byId<HTMLUListElement>('palette-list');
+const eyedropperReadout = byId<HTMLOutputElement>('eyedropper-readout');
+const eyedropperCanvas = byId<HTMLCanvasElement>('eyedropper-canvas');
 
 const controls: Array<HTMLButtonElement | HTMLInputElement> = [
   scrubber,
@@ -54,6 +64,8 @@ let includeHours = false;
 let currentFileName = '';
 let currentFrame = 0;
 let currentTime = 0;
+const palettes = new Map<string, PaletteSwatch[]>();
+let renderedFrameId: string | null = null;
 
 function makeButton(label: string, onClick: () => void, disabled = false): HTMLButtonElement {
   const button = document.createElement('button');
@@ -64,10 +76,142 @@ function makeButton(label: string, onClick: () => void, disabled = false): HTMLB
   return button;
 }
 
+function getSwatchCount(): number {
+  const raw = Math.round(Number(swatchCountInput.value) || 5);
+  const clamped = Math.min(8, Math.max(3, raw));
+  if (String(clamped) !== swatchCountInput.value) {
+    swatchCountInput.value = String(clamped);
+  }
+  return clamped;
+}
+
+function extractForFrame(frameId: string): void {
+  const existing = palettes.get(frameId) ?? [];
+  const locked = existing.filter((s) => s.locked);
+  const targetCount = getSwatchCount();
+  const needed = targetCount - locked.length;
+
+  let next = locked;
+  if (needed > 0) {
+    const lockedHexes = new Set(locked.map((s) => s.hex));
+    const fresh = extractPalette(eyedropperCanvas, {
+      count: targetCount,
+      ignoreNearBlack: ignoreLetterbox.checked,
+    }).filter((s) => !lockedHexes.has(s.hex));
+    next = [...locked, ...fresh.slice(0, needed)];
+  }
+
+  palettes.set(frameId, next);
+  renderPalette(frameId);
+}
+
+function renderPalette(frameId: string | null): void {
+  if (!frameId) {
+    paletteList.replaceChildren();
+    return;
+  }
+
+  const swatches = palettes.get(frameId) ?? [];
+  const items = swatches.map((swatch) => {
+    const li = document.createElement('li');
+    li.className = 'palette-item';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    const chip = document.createElement('span');
+    chip.className = 'swatch-chip';
+    chip.style.backgroundColor = swatch.hex;
+    copyBtn.append(chip, ` ${swatch.hex}`);
+    copyBtn.addEventListener('click', () => {
+      void navigator.clipboard.writeText(swatch.hex).then(
+        () => {
+          paletteStatus.value = `Copied ${swatch.hex}`;
+        },
+        () => {
+          paletteStatus.value = 'Clipboard copy failed.';
+        },
+      );
+    });
+
+    const [r, g, b] = swatch.rgb;
+    const [h, s, l] = swatch.hsl;
+    const meta = document.createElement('div');
+    meta.textContent = `rgb(${r}, ${g}, ${b}) | hsl(${h}, ${s}%, ${l}%) | ${swatch.percent.toFixed(1)}%`;
+
+    const actions = document.createElement('div');
+    actions.className = 'row';
+
+    const lockBtn = makeButton(swatch.locked ? 'Unlock' : 'Lock', () => {
+      swatch.locked = !swatch.locked;
+      renderPalette(frameId);
+    });
+    lockBtn.setAttribute('aria-pressed', String(swatch.locked));
+
+    const deleteBtn = makeButton('Delete', () => {
+      const list = palettes.get(frameId) ?? [];
+      palettes.set(
+        frameId,
+        list.filter((item) => item.id !== swatch.id),
+      );
+      renderPalette(frameId);
+    });
+
+    actions.append(lockBtn, deleteBtn);
+    li.append(copyBtn, meta, actions);
+    return li;
+  });
+
+  paletteList.replaceChildren(...items);
+}
+
+const eyedropper = new CanvasEyedropper(eyedropperCanvas, {
+  onHover(pixel) {
+    if (!pixel) {
+      eyedropperReadout.value = renderedFrameId
+        ? 'Hover frame to sample pixel.'
+        : 'No frame selected.';
+      return;
+    }
+    eyedropperReadout.value = `(${pixel.x}, ${pixel.y}) ${pixel.hex} rgb(${pixel.rgb[0]}, ${pixel.rgb[1]}, ${pixel.rgb[2]})`;
+  },
+  onPick(pixel) {
+    if (!renderedFrameId) return;
+    const list = palettes.get(renderedFrameId) ?? [];
+    list.push(createSwatch(pixel.rgb, 0, true));
+    palettes.set(renderedFrameId, list);
+    paletteStatus.value = `Added ${pixel.hex}`;
+    renderPalette(renderedFrameId);
+  },
+});
+
+async function syncEyedropper(sel: CapturedFrame | null): Promise<void> {
+  const ok = await eyedropper.setFrame(sel);
+  if (!sel) {
+    renderPalette(null);
+    paletteStatus.value = '';
+    eyedropperReadout.value = 'No frame selected.';
+    return;
+  }
+  if (!ok || sel.id !== renderedFrameId) return;
+  if (!palettes.has(sel.id)) {
+    extractForFrame(sel.id);
+  } else {
+    renderPalette(sel.id);
+  }
+  eyedropperReadout.value = 'Hover frame to sample pixel.';
+}
+
 const tray = new FrameTray(renderTray);
 
 function renderTray(): void {
   const frames = tray.getFrames();
+  const activeIds = new Set(frames.map((f) => f.id));
+  for (const id of palettes.keys()) {
+    if (!activeIds.has(id)) {
+      palettes.delete(id);
+    }
+  }
+
   trayCount.value = String(frames.length);
   btnClearTray.disabled = frames.length === 0;
   btnCapture.disabled = !player.ready || tray.isFull();
@@ -76,6 +220,12 @@ function renderTray(): void {
   paletteSource.value = sel
     ? `Palette frame: Frame ${sel.frameNumber} (${formatTime(sel.timestamp, includeHours)})`
     : 'Palette frame: None';
+
+  if ((sel?.id ?? null) !== renderedFrameId) {
+    renderedFrameId = sel?.id ?? null;
+    btnReextract.disabled = !sel;
+    void syncEyedropper(sel);
+  }
 
   const items = frames.map((frame, i) => {
     const li = document.createElement('li');
@@ -251,6 +401,22 @@ btnClearTray.addEventListener('click', () => {
   }
 });
 
+btnReextract.addEventListener('click', () => {
+  if (!renderedFrameId) return;
+  extractForFrame(renderedFrameId);
+  paletteStatus.value = '';
+});
+
+swatchCountInput.addEventListener('change', () => {
+  if (!renderedFrameId) return;
+  extractForFrame(renderedFrameId);
+});
+
+ignoreLetterbox.addEventListener('change', () => {
+  if (!renderedFrameId) return;
+  extractForFrame(renderedFrameId);
+});
+
 fpsPreset.addEventListener('change', () => {
   if (fpsPreset.value === 'custom') {
     fpsCustom.focus();
@@ -305,6 +471,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('beforeunload', () => {
+  eyedropper.destroy();
   tray.clear();
   player.destroy();
 });

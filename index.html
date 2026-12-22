@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en"> 
- <head>   
+<html lang="en">
+  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Koma</title>
     <link rel="stylesheet" href="/src/layout.css" />
     <script type="module" src="/src/main.ts"></script>
-    </head>
+  </head>
   <body>
     <main>
       <h1>koma</h1>
@@ -74,27 +74,48 @@
           </div>
         </fieldset>
 
-        <fieldset>          <legend>apture</legend>legend>
-          <div class="row">            <button id="btn-capture" type="button" disabled>Capture Frame</button>button>
-            <button id="btn-instant-download" type="button" disabled>Instant Download PNG</button>button>
-          </div>div>
-        </fieldset>fieldset>
-</button></div>
-</legend>C</fieldset>
+        <fieldset>
+          <legend>Capture</legend>
+          <div class="row">
+            <button id="btn-capture" type="button" disabled>Capture Frame</button>
+            <button id="btn-instant-download" type="button" disabled>Instant Download PNG</button>
+          </div>
+        </fieldset>
       </div>
 
-      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames | C: capture frame | S: instant download</p>p>
+      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames | C: capture frame | S: instant download</p>
 
       <section>
         <fieldset>
-          <legend>Captured Frames (<output id="tray-count"></output>output>/12)</legend>legend>
+          <legend>Captured Frames (<output id="tray-count">0</output>/12)</legend>
           <div class="row">
-            <button id="btn-clear-tray" type="button" disabled>Clear All</button>button>
-            <output id="palette-source">Palette frame: None</output>output>
-          </div>div>
-          <ul id="frame-tray" class="tray"></ul>ul>
-        </fieldset>fieldset>
-      </section>section>
-</ul></output></button></div></output>0</legend></fieldset></section></p>    </main>
+            <button id="btn-clear-tray" type="button" disabled>Clear All</button>
+            <output id="palette-source">Palette frame: None</output>
+          </div>
+          <ul id="frame-tray" class="tray"></ul>
+        </fieldset>
+      </section>
+
+      <section>
+        <fieldset>
+          <legend>Palette &amp; Eyedropper</legend>
+          <div class="row">
+            <label for="swatch-count">Swatches</label>
+            <input id="swatch-count" type="number" min="3" max="8" step="1" value="5" />
+            <label>
+              <input id="ignore-letterbox" type="checkbox" checked />
+              Ignore letterbox/near-black pixels
+            </label>
+            <button id="btn-reextract" type="button" disabled>Reextract</button>
+            <output id="palette-status" role="status"></output>
+          </div>
+          <ul id="palette-list" class="palette-list"></ul>
+          <div class="row">
+            <output id="eyedropper-readout">Hover selected frame to sample pixel.</output>
+          </div>
+          <canvas id="eyedropper-canvas"></canvas>
+        </fieldset>
+      </section>
+    </main>
   </body>
 </html>

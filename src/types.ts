@@ -27,3 +27,12 @@ export interface CapturedFrame {
   height: number;
   note: string;
 }
+
+export interface PaletteSwatch {
+  id: string;
+  hex: string;
+  rgb: [number, number, number];
+  hsl: [number, number, number];
+  percent: number;
+  locked: boolean;
+}
