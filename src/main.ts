@@ -9,7 +9,21 @@ import {
 } from './capture';
 import { createSwatch, extractPalette } from './palette';
 import { CanvasEyedropper } from './eyedropper';
-import type { CapturedFrame, PaletteSwatch } from './types';
+import {
+  buildPaletteFilename,
+  buildSheetFilename,
+  exportCanvasPng,
+  formatPaletteExport,
+  renderSheet,
+} from './sheet';
+import type {
+  CapturedFrame,
+  PaletteExportFormat,
+  PaletteSwatch,
+  SheetBg,
+  SheetLayout,
+  SheetOptions,
+} from './types';
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -47,6 +61,19 @@ const paletteStatus = byId<HTMLOutputElement>('palette-status');
 const paletteList = byId<HTMLUListElement>('palette-list');
 const eyedropperReadout = byId<HTMLOutputElement>('eyedropper-readout');
 const eyedropperCanvas = byId<HTMLCanvasElement>('eyedropper-canvas');
+const sheetForm = byId<HTMLFormElement>('sheet-form');
+const sheetLayout = byId<HTMLSelectElement>('sheet-layout');
+const sheetTitle = byId<HTMLInputElement>('sheet-title');
+const sheetBg = byId<HTMLSelectElement>('sheet-bg');
+const sheetWidth = byId<HTMLSelectElement>('sheet-width');
+const sheetShowHex = byId<HTMLInputElement>('sheet-show-hex');
+const sheetShowMeta = byId<HTMLInputElement>('sheet-show-meta');
+const sheetShowNotes = byId<HTMLInputElement>('sheet-show-notes');
+const btnExportSheet = byId<HTMLButtonElement>('btn-export-sheet');
+const paletteExportFormat = byId<HTMLSelectElement>('palette-export-format');
+const btnExportPalette = byId<HTMLButtonElement>('btn-export-palette');
+const exportStatus = byId<HTMLOutputElement>('export-status');
+const sheetPreview = byId<HTMLCanvasElement>('sheet-preview');
 
 const controls: Array<HTMLButtonElement | HTMLInputElement> = [
   scrubber,
@@ -108,6 +135,7 @@ function extractForFrame(frameId: string): void {
 function renderPalette(frameId: string | null): void {
   if (!frameId) {
     paletteList.replaceChildren();
+    scheduleSheetPreview();
     return;
   }
 
@@ -162,6 +190,7 @@ function renderPalette(frameId: string | null): void {
   });
 
   paletteList.replaceChildren(...items);
+  scheduleSheetPreview();
 }
 
 const eyedropper = new CanvasEyedropper(eyedropperCanvas, {
@@ -246,6 +275,7 @@ function renderTray(): void {
     noteInput.setAttribute('aria-label', `Note for frame ${frame.frameNumber}`);
     noteInput.addEventListener('input', () => {
       tray.setNote(frame.id, noteInput.value);
+      scheduleSheetPreview();
     });
 
     const actions = document.createElement('div');
@@ -273,6 +303,7 @@ function renderTray(): void {
   });
 
   frameTray.replaceChildren(...items);
+  scheduleSheetPreview();
 }
 
 const initialFps = Number(fpsPreset.value) || 23.976;
@@ -470,7 +501,122 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+let sheetRafId = 0;
+let sheetToken = 0;
+
+function getSheetOptions(): SheetOptions {
+  const rawWidth = Number(sheetWidth.value);
+  const width: 1920 | 2560 | 3840 =
+    rawWidth === 2560 || rawWidth === 3840 ? rawWidth : 1920;
+  return {
+    layout: sheetLayout.value as SheetLayout,
+    title: sheetTitle.value,
+    bg: sheetBg.value as SheetBg,
+    width,
+    showHex: sheetShowHex.checked,
+    showMeta: sheetShowMeta.checked,
+    showNotes: sheetShowNotes.checked,
+  };
+}
+
+function updateExportButtons(): void {
+  btnExportSheet.disabled = tray.getFrames().length === 0;
+  const activeSwatches = renderedFrameId ? (palettes.get(renderedFrameId) ?? []) : [];
+  btnExportPalette.disabled = activeSwatches.length === 0;
+}
+
+function scheduleSheetPreview(): void {
+  updateExportButtons();
+  if (sheetRafId !== 0) {
+    cancelAnimationFrame(sheetRafId);
+  }
+  const token = ++sheetToken;
+  sheetRafId = requestAnimationFrame(() => {
+    sheetRafId = 0;
+    const options = getSheetOptions();
+    const previewWidth = Math.min(1280, options.width);
+    const offscreen = document.createElement('canvas');
+    void renderSheet(
+      offscreen,
+      tray.getFrames(),
+      tray.getSelected(),
+      palettes,
+      options,
+      includeHours,
+      previewWidth,
+    )
+      .then(() => {
+        if (token !== sheetToken) return;
+        sheetPreview.width = offscreen.width;
+        sheetPreview.height = offscreen.height;
+        const ctx = sheetPreview.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, sheetPreview.width, sheetPreview.height);
+        ctx.drawImage(offscreen, 0, 0);
+      })
+      .catch((err) => {
+        if (token !== sheetToken) return;
+        exportStatus.value = err instanceof Error ? err.message : 'Preview render failed.';
+      });
+  });
+}
+
+sheetForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+});
+
+sheetForm.addEventListener('input', () => {
+  scheduleSheetPreview();
+});
+
+sheetForm.addEventListener('change', () => {
+  scheduleSheetPreview();
+});
+
+btnExportSheet.addEventListener('click', () => {
+  void (async () => {
+    try {
+      const options = getSheetOptions();
+      const canvas = document.createElement('canvas');
+      await renderSheet(
+        canvas,
+        tray.getFrames(),
+        tray.getSelected(),
+        palettes,
+        options,
+        includeHours,
+      );
+      const blob = await exportCanvasPng(canvas);
+      const filename = buildSheetFilename(currentFileName, options.layout);
+      downloadBlob(blob, filename);
+      exportStatus.value = `Exported ${filename} (${canvas.width}x${canvas.height})`;
+    } catch (err) {
+      exportStatus.value = err instanceof Error ? err.message : 'Sheet export failed.';
+    }
+  })();
+});
+
+btnExportPalette.addEventListener('click', () => {
+  try {
+    const swatches = renderedFrameId ? (palettes.get(renderedFrameId) ?? []) : [];
+    if (swatches.length === 0) return;
+    const format = paletteExportFormat.value as PaletteExportFormat;
+    const name = currentFileName || 'koma';
+    const { content, ext, mime } = formatPaletteExport(swatches, format, name);
+    const filename = buildPaletteFilename(currentFileName, ext);
+    downloadBlob(new Blob([content], { type: mime }), filename);
+    exportStatus.value = `Exported ${filename}`;
+  } catch (err) {
+    exportStatus.value = err instanceof Error ? err.message : 'Palette export failed.';
+  }
+});
+
+scheduleSheetPreview();
+
 window.addEventListener('beforeunload', () => {
+  if (sheetRafId !== 0) {
+    cancelAnimationFrame(sheetRafId);
+  }
   eyedropper.destroy();
   tray.clear();
   player.destroy();

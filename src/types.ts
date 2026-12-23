@@ -36,3 +36,17 @@ export interface PaletteSwatch {
   percent: number;
   locked: boolean;
 }
+
+export type SheetLayout = 'single' | 'grid2x2' | 'strip';
+export type SheetBg = '#FFFFFF' | '#1E1E1E' | '#000000';
+export type PaletteExportFormat = 'gpl' | 'json' | 'css';
+
+export interface SheetOptions {
+  layout: SheetLayout;
+  title: string;
+  bg: SheetBg;
+  width: 1920 | 2560 | 3840;
+  showHex: boolean;
+  showMeta: boolean;
+  showNotes: boolean;
+}

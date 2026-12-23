@@ -116,6 +116,53 @@
           <canvas id="eyedropper-canvas"></canvas>
         </fieldset>
       </section>
+
+      <section>
+        <fieldset>
+          <legend>Reference Sheet &amp; Export</legend>
+          <form id="sheet-form">
+            <div class="row">
+              <label for="sheet-layout">Layout</label>
+              <select id="sheet-layout">
+                <option value="single">Single Frame + Palette Bar</option>
+                <option value="grid2x2">2x2 Contact Grid</option>
+                <option value="strip">Vertical Strip</option>
+              </select>
+              <label for="sheet-title">Title</label>
+              <input id="sheet-title" type="text" placeholder="Optional sheet title" />
+              <label for="sheet-bg">Background</label>
+              <select id="sheet-bg">
+                <option value="#FFFFFF">White (#FFFFFF)</option>
+                <option value="#1E1E1E" selected>Neutral Gray (#1E1E1E)</option>
+                <option value="#000000">Pure Black (#000000)</option>
+              </select>
+              <label for="sheet-width">Width</label>
+              <select id="sheet-width">
+                <option value="1920" selected>1920px</option>
+                <option value="2560">2560px</option>
+                <option value="3840">3840px</option>
+              </select>
+            </div>
+            <div class="row">
+              <label><input id="sheet-show-hex" type="checkbox" checked /> Show HEX labels</label>
+              <label><input id="sheet-show-meta" type="checkbox" checked /> Show timestamps/frame numbers</label>
+              <label><input id="sheet-show-notes" type="checkbox" checked /> Show per-frame notes</label>
+            </div>
+            <div class="row">
+              <button id="btn-export-sheet" type="button" disabled>Export Sheet PNG</button>
+              <label for="palette-export-format">Palette format</label>
+              <select id="palette-export-format">
+                <option value="gpl">.gpl (GIMP/Krita)</option>
+                <option value="json">.json</option>
+                <option value="css">.css</option>
+              </select>
+              <button id="btn-export-palette" type="button" disabled>Export Palette</button>
+              <output id="export-status" role="status"></output>
+            </div>
+          </form>
+          <canvas id="sheet-preview"></canvas>
+        </fieldset>
+      </section>
     </main>
   </body>
 </html>
