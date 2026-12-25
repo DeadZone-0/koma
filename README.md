@@ -2,6 +2,9 @@
 
 a lil browser app to grab full res png frames from local videos it runs offline in your browser using vite vanilla typescript and just standard web apis no frameworks or ui lib or anything uploaded
 
+## try now 
+### [KOMA](https://koma.ze68.workers.dev) 
+
 ## What works right now
 
 you can step throuh a clip by frame or 10 frames first the stepping pauses the video so frame count remains predicable and the tracking works with requestvideo frame callback if available else it uses currenttime as a fallback there are presets for 23.976, 24, 25, 29.97, 30 and 60fps and also custom field
