@@ -56,9 +56,13 @@ The rail icons come from [Tabler Icons](https://tabler.io/icons) ([GitHub](https
 ## To add later
 
 [ ] In-app MKV and HEVC conversion so raw anime releases work without running `ffmpeg` first
-[ ]Character detection to label who's in a shot
+
+[ ] Character detection to label who's in a shot
+
 [ ] Twixtor-style slow-mo maker for smooth edits
+
 [ ] Character sheets built with data from an anime API, paired with captured frames and palettes
+
 
 ## License
 
