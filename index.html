@@ -3,166 +3,337 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Koma</title>
+    <title>koma</title>
     <link rel="stylesheet" href="/src/layout.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main>
-      <h1>koma</h1>
-
-      <section id="drop-zone">
-        <fieldset>
-          <legend>Video</legend>
-          <label for="file-input">Open video file</label>
-          <input id="file-input" type="file" accept="video/*" />
-          <p>Drop an .mp4, .webm, or .mov file here.</p>
-          <dl>
-            <dt>File</dt>
-            <dd><output id="meta-name">-</output></dd>
-            <dt>Resolution</dt>
-            <dd><output id="meta-resolution">-</output></dd>
-            <dt>Duration</dt>
-            <dd><output id="meta-duration">00:00:00.000</output></dd>
-          </dl>
-          <output id="status" role="status"></output>
-        </fieldset>
-      </section>
-
-      <section>
-        <video id="video" preload="metadata" playsinline></video>
-      </section>
-
-      <section>
-        <div class="row">
-          <label for="scrubber">Seek</label>
-          <input id="scrubber" class="scrubber" type="range" min="0" max="0" step="any" value="0" disabled />
+    <div class="shell">
+      <nav class="rail" aria-label="primary">
+        <div class="rail-brand" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+            <rect x="4" y="4" width="16" height="16" />
+            <line x1="1" y1="4" x2="4" y2="4" />
+            <line x1="20" y1="4" x2="23" y2="4" />
+            <line x1="1" y1="20" x2="4" y2="20" />
+            <line x1="20" y1="20" x2="23" y2="20" />
+            <line x1="12" y1="9" x2="12" y2="15" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+          </svg>
         </div>
-        <div class="row">
-          <output id="frame-readout">Frame 0</output>
-          <output id="time-readout">00:00.000</output>
+
+        <button type="button" class="rail-item" data-nav="cut" aria-current="page">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" />
+            <line x1="6" y1="5" x2="6" y2="19" />
+            <line x1="18" y1="5" x2="18" y2="19" />
+            <line x1="2" y1="10" x2="6" y2="10" />
+            <line x1="2" y1="14" x2="6" y2="14" />
+            <line x1="18" y1="10" x2="22" y2="10" />
+            <line x1="18" y1="14" x2="22" y2="14" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+          </svg>
+          <span>cut</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="palette">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="4" y="4" width="6" height="16" />
+            <polyline points="10 6 16 4 19 19 10 20" />
+            <line x1="4" y1="14" x2="10" y2="14" />
+            <line x1="10" y1="12" x2="17.5" y2="11" />
+            <circle cx="7" cy="17" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>palette</span>
+        </button>
+
+        <button type="button" class="rail-item" data-nav="sheet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+            <line x1="7.5" y1="15" x2="7.5" y2="21" />
+            <line x1="12" y1="15" x2="12" y2="21" />
+            <line x1="16.5" y1="15" x2="16.5" y2="21" />
+          </svg>
+          <span>sheet</span>
+        </button>
+
+        <button type="button" class="rail-item rail-bottom" data-nav="settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <polygon points="8 3 16 3 21 8 21 16 16 21 8 21 3 16 3 8" />
+            <rect x="9.5" y="9.5" width="5" height="5" />
+            <line x1="12" y1="3" x2="12" y2="7" />
+          </svg>
+          <span>settings</span>
+        </button>
+      </nav>
+
+      <main class="main">
+        <div class="top-row">
+          <output id="status-text" class="top-meta">no file loaded</output>
+          <button id="btn-open-top" type="button" class="chip open-top-btn" hidden>open video</button>
         </div>
-      </section>
 
-      <div class="row">
-        <fieldset>
-          <legend>Controls</legend>
-          <div class="row">
-            <button id="btn-back-10" type="button" disabled>-10</button>
-            <button id="btn-back-1" type="button" disabled>-1</button>
-            <button id="btn-play" type="button" disabled>Play</button>
-            <button id="btn-fwd-1" type="button" disabled>+1</button>
-            <button id="btn-fwd-10" type="button" disabled>+10</button>
-          </div>
-        </fieldset>
+        <input id="file-input" type="file" accept="video/*" hidden />
+        <div id="status-bar" class="error-bar" hidden>
+          <output id="status" role="alert"></output>
+          <button id="btn-dismiss-status" type="button" class="chip chip-sm chip-danger" aria-label="dismiss error">×</button>
+        </div>
 
-        <fieldset>
-          <legend>FPS</legend>
-          <div class="row">
-            <label for="fps-preset">Preset</label>
-            <select id="fps-preset">
-              <option value="23.976" selected>23.976 (anime/film)</option>
-              <option value="24">24</option>
-              <option value="25">25</option>
-              <option value="29.97">29.97</option>
-              <option value="30">30</option>
-              <option value="60">60</option>
-              <option value="custom">Custom</option>
-            </select>
-            <label for="fps-custom">Custom</label>
-            <input id="fps-custom" type="number" min="1" max="240" step="any" value="23.976" />
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Capture</legend>
-          <div class="row">
-            <button id="btn-capture" type="button" disabled>Capture Frame</button>
-            <button id="btn-instant-download" type="button" disabled>Instant Download PNG</button>
-          </div>
-        </fieldset>
-      </div>
-
-      <p>Space: play/pause | Left or ,: -1 frame | Right or .: +1 frame | Shift+Left/Right: -/+10 frames | C: capture frame | S: instant download</p>
-
-      <section>
-        <fieldset>
-          <legend>Captured Frames (<output id="tray-count">0</output>/12)</legend>
-          <div class="row">
-            <button id="btn-clear-tray" type="button" disabled>Clear All</button>
-            <output id="palette-source">Palette frame: None</output>
-          </div>
-          <ul id="frame-tray" class="tray"></ul>
-        </fieldset>
-      </section>
-
-      <section>
-        <fieldset>
-          <legend>Palette &amp; Eyedropper</legend>
-          <div class="row">
-            <label for="swatch-count">Swatches</label>
-            <input id="swatch-count" type="number" min="3" max="8" step="1" value="5" />
-            <label>
-              <input id="ignore-letterbox" type="checkbox" checked />
-              Ignore letterbox/near-black pixels
-            </label>
-            <button id="btn-reextract" type="button" disabled>Reextract</button>
-            <output id="palette-status" role="status"></output>
-          </div>
-          <ul id="palette-list" class="palette-list"></ul>
-          <div class="row">
-            <output id="eyedropper-readout">Hover selected frame to sample pixel.</output>
-          </div>
-          <canvas id="eyedropper-canvas"></canvas>
-        </fieldset>
-      </section>
-
-      <section>
-        <fieldset>
-          <legend>Reference Sheet &amp; Export</legend>
-          <form id="sheet-form">
-            <div class="row">
-              <label for="sheet-layout">Layout</label>
-              <select id="sheet-layout">
-                <option value="single">Single Frame + Palette Bar</option>
-                <option value="grid2x2">2x2 Contact Grid</option>
-                <option value="strip">Vertical Strip</option>
-              </select>
-              <label for="sheet-title">Title</label>
-              <input id="sheet-title" type="text" placeholder="Optional sheet title" />
-              <label for="sheet-bg">Background</label>
-              <select id="sheet-bg">
-                <option value="#FFFFFF">White (#FFFFFF)</option>
-                <option value="#1E1E1E" selected>Neutral Gray (#1E1E1E)</option>
-                <option value="#000000">Pure Black (#000000)</option>
-              </select>
-              <label for="sheet-width">Width</label>
-              <select id="sheet-width">
-                <option value="1920" selected>1920px</option>
-                <option value="2560">2560px</option>
-                <option value="3840">3840px</option>
-              </select>
+        <section class="view" data-view="cut">
+          <div id="drop-zone" class="empty-stage">
+            <div class="drop-box">
+              <h1 class="drop-title">koma</h1>
+              <p class="drop-sub">drop a video file here (.mp4, .webm, .mov)</p>
+              <div class="drop-actions">
+                <button id="btn-open-video" type="button" class="btn-primary">open video</button>
+              </div>
             </div>
-            <div class="row">
-              <label><input id="sheet-show-hex" type="checkbox" checked /> Show HEX labels</label>
-              <label><input id="sheet-show-meta" type="checkbox" checked /> Show timestamps/frame numbers</label>
-              <label><input id="sheet-show-notes" type="checkbox" checked /> Show per-frame notes</label>
+          </div>
+
+          <div id="cut-stage" class="cut-stage" hidden>
+            <div class="stage-box">
+              <video id="video" preload="metadata" playsinline></video>
             </div>
-            <div class="row">
-              <button id="btn-export-sheet" type="button" disabled>Export Sheet PNG</button>
-              <label for="palette-export-format">Palette format</label>
-              <select id="palette-export-format">
-                <option value="gpl">.gpl (GIMP/Krita)</option>
-                <option value="json">.json</option>
-                <option value="css">.css</option>
-              </select>
-              <button id="btn-export-palette" type="button" disabled>Export Palette</button>
-              <output id="export-status" role="status"></output>
+
+            <div class="scrubber-row">
+              <input id="scrubber" class="scrubber" type="range" min="0" max="0" step="any" value="0" disabled aria-label="seek timeline" />
+              <span class="timecode tabular">
+                <span id="frame-readout">f.0000</span> · <span id="time-readout">00:00.000</span> / <span id="meta-duration">00:00:00.000</span>
+              </span>
+            </div>
+
+            <div class="control-row">
+              <div class="segmented" role="group" aria-label="frame step">
+                <button id="btn-back-10" type="button" disabled>-10f</button>
+                <button id="btn-back-1" type="button" disabled>-1f</button>
+                <button id="btn-play" type="button" disabled>play</button>
+                <button id="btn-fwd-1" type="button" disabled>+1f</button>
+                <button id="btn-fwd-10" type="button" disabled>+10f</button>
+              </div>
+
+              <div class="fps-inline">
+                <select id="fps-preset" class="chip-select" aria-label="fps preset">
+                  <option value="23.976" selected>23.976</option>
+                  <option value="24">24</option>
+                  <option value="25">25</option>
+                  <option value="29.97">29.97</option>
+                  <option value="30">30</option>
+                  <option value="60">60</option>
+                  <option value="custom">custom</option>
+                </select>
+                <input id="fps-custom" class="fps-input" type="number" min="1" max="240" step="any" value="23.976" aria-label="custom fps" hidden />
+              </div>
+
+              <div class="capture-actions">
+                <button id="btn-instant-download" type="button" class="chip" disabled>save png [s]</button>
+                <button id="btn-capture" type="button" class="btn-primary" disabled>capture [c]</button>
+              </div>
+            </div>
+
+            <div class="tray">
+              <div class="tray-head">
+                <span class="tray-title">captured frames (<output id="tray-count">0</output>/12)</span>
+                <div class="tray-tools">
+                  <input id="active-note" class="note-input" type="text" placeholder="select a frame for note..." aria-label="frame note" disabled />
+                  <button id="btn-clear-tray" type="button" class="chip chip-danger" disabled>clear all</button>
+                </div>
+              </div>
+              <ul id="frame-tray" class="tray-list"></ul>
+            </div>
+
+            <section class="suggest-section" aria-label="frame suggestions">
+              <fieldset class="suggest-box">
+                <legend>frame suggestions</legend>
+                <div class="control-row">
+                  <label class="inline-label" for="suggest-range">range</label>
+                  <select id="suggest-range" class="chip-select">
+                    <option value="full" selected>full clip</option>
+                    <option value="playhead">around playhead (±30s)</option>
+                  </select>
+                  <label class="inline-label" for="suggest-step">step</label>
+                  <select id="suggest-step" class="chip-select">
+                    <option value="auto" selected>auto (~80 samples)</option>
+                    <option value="0.5">0.5s</option>
+                    <option value="1">1.0s</option>
+                    <option value="2">2.0s</option>
+                  </select>
+                  <label class="inline-label" for="suggest-sensitivity">sensitivity</label>
+                  <select id="suggest-sensitivity" class="chip-select">
+                    <option value="low">low</option>
+                    <option value="medium" selected>medium</option>
+                    <option value="high">high</option>
+                  </select>
+                  <label class="inline-label" for="suggest-max">max</label>
+                  <input id="suggest-max" class="count-input" type="number" min="4" max="24" step="1" value="12" />
+                  <button id="btn-scan-stills" type="button" class="chip" disabled>scan for stills</button>
+                  <button id="btn-cancel-scan" type="button" class="chip chip-danger" disabled hidden>cancel scan</button>
+                </div>
+                <div class="suggest-progress-row">
+                  <progress id="suggest-progress" max="100" value="0" hidden></progress>
+                  <output id="suggest-status" role="status"></output>
+                </div>
+                <div id="suggest-filter-row" class="segmented" role="group" aria-label="filter suggestions" hidden>
+                  <button type="button" class="is-active" data-value="all" aria-pressed="true">all</button>
+                  <button type="button" data-value="cut" aria-pressed="false">cuts only</button>
+                  <button type="button" data-value="clean" aria-pressed="false">clean stills</button>
+                </div>
+                <ul id="suggest-list" class="tray-list"></ul>
+              </fieldset>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" data-view="palette" hidden>
+          <div id="palette-frames" class="frame-strip" aria-label="captured frames"></div>
+          <div class="palette-grid">
+            <div class="eyedropper-col">
+              <div class="stage-box is-eyedropper">
+                <canvas id="eyedropper-canvas" hidden></canvas>
+                <div id="eyedropper-empty" class="empty-inline">
+                  <span class="stage-label">no frame selected</span>
+                  <button type="button" class="chip" data-go-cut>back to cut</button>
+                </div>
+              </div>
+              <div class="eyedropper-bar">
+                <output id="palette-source" class="muted tabular">no frame selected</output>
+                <span class="sample-chip tabular">
+                  <span id="sample-dot" class="sample-dot" aria-hidden="true"></span>
+                  <output id="eyedropper-readout">click frame to pin swatch</output>
+                </span>
+              </div>
+            </div>
+
+            <div class="palette-col">
+              <div class="palette-toolbar">
+                <label class="inline-label" for="swatch-count">swatches</label>
+                <input id="swatch-count" class="count-input" type="number" min="3" max="8" step="1" value="5" />
+                <button id="btn-ignore-dark" type="button" class="chip is-active" aria-pressed="true">ignore dark</button>
+                <button id="btn-reextract" type="button" class="chip" disabled>re-extract</button>
+              </div>
+
+              <ul id="palette-list" class="swatch-list"></ul>
+
+              <div class="hex-pin-row">
+                <input id="hex-pin-input" class="text-input" type="text" maxlength="7" placeholder="#rrggbb" aria-label="pin hex color" disabled />
+                <button id="btn-pin-hex" type="button" class="chip" disabled>pin hex</button>
+              </div>
+
+              <div class="export-row">
+                <button id="btn-export-gpl" type="button" class="chip" disabled>export .gpl</button>
+                <button id="btn-export-json" type="button" class="chip" disabled>.json</button>
+                <button id="btn-export-css" type="button" class="chip" disabled>.css</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="sheet" hidden>
+          <div id="sheet-frames" class="frame-strip" aria-label="captured frames"></div>
+          <form id="sheet-form" class="sheet-grid">
+            <div class="sheet-preview-box">
+              <canvas id="sheet-preview"></canvas>
+              <button id="sheet-empty-cta" type="button" class="chip" data-go-cut>back to cut</button>
+            </div>
+
+            <div class="sheet-controls">
+              <div class="field-row">
+                <span class="field-label">layout</span>
+                <div id="sheet-layout-group" class="segmented" role="group" aria-label="sheet layout">
+                  <button type="button" class="is-active" data-value="single">single</button>
+                  <button type="button" data-value="grid2x2">2x2</button>
+                  <button type="button" data-value="strip">strip</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <span class="field-label">background</span>
+                <div id="sheet-bg-group" class="segmented" role="group" aria-label="sheet background">
+                  <button type="button" data-value="#FFFFFF">white</button>
+                  <button type="button" class="is-active" data-value="#1E1E1E">neutral</button>
+                  <button type="button" data-value="#000000">black</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <span class="field-label">width</span>
+                <div id="sheet-width-group" class="segmented" role="group" aria-label="sheet width">
+                  <button type="button" class="is-active" data-value="1920">1920</button>
+                  <button type="button" data-value="2560">2560</button>
+                  <button type="button" data-value="3840">3840</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <label class="field-label" for="sheet-title">title</label>
+                <input id="sheet-title" class="text-input" type="text" placeholder="optional sheet title" aria-label="sheet title" />
+              </div>
+
+              <div class="field-row">
+                <span class="field-label">include</span>
+                <div class="chip-group">
+                  <button id="toggle-hex" type="button" class="chip is-active" aria-pressed="true">hex</button>
+                  <button id="toggle-meta" type="button" class="chip is-active" aria-pressed="true">time</button>
+                  <button id="toggle-notes" type="button" class="chip is-active" aria-pressed="true">notes</button>
+                </div>
+              </div>
+
+              <button id="btn-export-sheet" type="button" class="btn-primary btn-block" disabled>export sheet png</button>
             </div>
           </form>
-          <canvas id="sheet-preview"></canvas>
-        </fieldset>
-      </section>
-    </main>
+        </section>
+
+        <section class="view" data-view="settings" hidden>
+          <div class="settings-list">
+            <div class="setting-row">
+              <span class="setting-label">appearance</span>
+              <div id="theme-group" class="segmented" role="group" aria-label="appearance">
+                <button type="button" class="is-active" data-value="dark">dark</button>
+                <button type="button" data-value="light">light</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">default fps</span>
+              <div id="settings-fps-group" class="segmented" role="group" aria-label="default fps">
+                <button type="button" class="is-active" data-value="23.976">23.976</button>
+                <button type="button" data-value="24">24</button>
+                <button type="button" data-value="25">25</button>
+                <button type="button" data-value="29.97">29.97</button>
+                <button type="button" data-value="30">30</button>
+                <button type="button" data-value="60">60</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label class="setting-label" for="settings-swatch-count">default swatches</label>
+              <input id="settings-swatch-count" class="count-input" type="number" min="3" max="8" step="1" value="5" aria-label="default swatches" />
+            </div>
+
+            <div class="setting-row setting-row-top">
+              <span class="setting-label">keyboard shortcuts</span>
+              <dl class="shortcut-list">
+                <dt>space</dt>
+                <dd>play/pause</dd>
+                <dt>← / → or , / .</dt>
+                <dd>-/+1 frame</dd>
+                <dt>shift + ← / →</dt>
+                <dd>-/+10 frames</dd>
+                <dt>[ / ]</dt>
+                <dd>prev / next suggestion</dd>
+                <dt>c</dt>
+                <dd>capture frame</dd>
+                <dt>s</dt>
+                <dd>save png</dd>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <output id="toast" class="toast" role="status" aria-live="polite" hidden></output>
+      </main>
+    </div>
   </body>
 </html>

@@ -47,9 +47,17 @@ export class VideoPlayer {
   }
 
   load(file: File): void {
-    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+    const isMkv = file.type === 'video/x-matroska' || /\.mkv$/i.test(file.name);
+    if (isMkv) {
+      this.callbacks.onError?.(
+        'Matroska (.mkv) containers are typically unsupported in browsers. Convert to MP4 (H.264) or WebM.',
+      );
+      return;
+    }
+
+    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name);
     if (!isVideo) {
-      this.callbacks.onError?.('Unsupported file type. Select an .mp4, .webm, or .mov video.');
+      this.callbacks.onError?.('Unsupported file type. Select an MP4 (H.264), WebM, or MOV file.');
       return;
     }
 
@@ -179,6 +187,15 @@ export class VideoPlayer {
   };
 
   private readonly onLoadedMetadata = (): void => {
+    if (this.video.videoWidth === 0 || this.video.videoHeight === 0) {
+      this.ready = false;
+      this.cancelFrameCallback();
+      this.callbacks.onError?.(
+        'No decodable video track found (often HEVC/H.265 or an unsupported codec). Convert to MP4 (H.264) or WebM.',
+      );
+      return;
+    }
+
     this.ready = true;
     this.lastTime = 0;
     const duration = this.safeDuration();
@@ -195,7 +212,34 @@ export class VideoPlayer {
   private readonly onVideoError = (): void => {
     this.ready = false;
     this.cancelFrameCallback();
-    this.callbacks.onError?.('Failed to decode video file.');
+
+    const code = this.video.error?.code;
+    let message: string;
+    switch (code) {
+      case MediaError.MEDIA_ERR_ABORTED:
+        message = 'Video load was aborted.';
+        break;
+      case MediaError.MEDIA_ERR_NETWORK:
+        message = 'Error reading video data from the selected file.';
+        break;
+      case MediaError.MEDIA_ERR_DECODE:
+        message =
+          'Browser could not decode this video stream (often HEVC/H.265, AV1, or an unsupported codec). Re-encode to MP4 (H.264) or WebM.';
+        break;
+      case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+        if (/\.(mp4|mov|m4v)$/i.test(this.fileName)) {
+          message =
+            'Unsupported container or codec (common with HEVC/H.265, ProRes, or 10-bit files). Re-encode to MP4 (H.264, 8-bit yuv420p) or WebM.';
+        } else {
+          message = 'Source format or codec is not supported by this browser. Try MP4 (H.264) or WebM.';
+        }
+        break;
+      default:
+        message = 'Failed to decode video file. Try MP4 (H.264) or WebM.';
+        break;
+    }
+
+    this.callbacks.onError?.(message);
   };
 
   private readonly onPlaybackEvent = (): void => {

@@ -24,7 +24,7 @@ export async function captureVideoFrame(
     throw new Error('Could not acquire 2D canvas context.');
   }
 
-  // Clear first so transparent Webm frames preserve alpha.
+  // Clear first so transparent WebM frames preserve alpha.
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(video, 0, 0, width, height);
 
