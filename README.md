@@ -56,6 +56,9 @@ Theme, default FPS, default swatch count, and sheet background save locally unde
 
 The rail icons come from [Tabler Icons](https://tabler.io/icons) ([GitHub](https://github.com/tabler/tabler-icons),:
 
+## Ai usage 
+didnt used in writing code used it to review ui and code 
+
 ## To add later
 
 [ ] In-app MKV and HEVC conversion so raw anime releases work without running `ffmpeg` first
